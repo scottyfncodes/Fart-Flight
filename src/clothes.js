@@ -49,14 +49,16 @@ export function resetWardrobe(w) {
   w.nextSpawn = rand(1.5, 2.5);
 }
 
-// while something is missing, float its replacement in every so often
-export function maybeSpawnClothes(w, dt, dignity, worldW, worldH, groundH) {
+// while something is missing, float its replacement in every so often.
+// His undies are the score, so a piece only comes in halfway between two
+// obstacles (nextObstacleIn: seconds to the next one), never against a wall
+export function maybeSpawnClothes(w, dt, dignity, worldW, worldH, groundH, nextObstacleIn) {
   const piece = nextMissing(dignity);
   if (!piece || w.items.length) return;
   w.sinceSpawn += dt;
-  if (w.sinceSpawn < w.nextSpawn) return;
+  if (w.sinceSpawn < w.nextSpawn || nextObstacleIn > 0.45 || nextObstacleIn < 0.3) return;
   w.sinceSpawn = 0;
-  w.nextSpawn = rand(2.5, 4);
+  w.nextSpawn = rand(1.8, 3.2);
   const y = rand(worldH * 0.18, (worldH - groundH) * 0.78);
   w.items.push({ piece, x: worldW + 30, y, r: 20, phase: rand(0, 10) });
 }

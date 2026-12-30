@@ -2,15 +2,21 @@
 
 He has gas. He has a dream.
 
-A one-button, Flappy-Bird-style arcade game. Press and hold to fart. Fly far.
-Try to keep your dignity above 0%. It drains fast (about 11% a second, faster the
-farther you fly), so Kurt's clothes are always coming off and going back on.
+A one-button, Flappy-Bird-style arcade game. Press and hold to fart. Fly far
+with your undies on: only those metres are your score. Dignity drains fast
+(about 11% a second, faster the farther you fly), so Kurt's clothes are always
+coming off and going back on.
 
 Kurt's dignity is his wardrobe: he starts every run dressed and loses his
 socks (below 85%), shirt (65%), pants (45%) and finally his undies (20%).
 Lost pieces float back by as pickups that put them back on and restore
 dignity, and every clean gap (no near-miss) earns a little back, with a
 bonus every 5 in a row.
+
+Without his undies Kurt flies on but the score stops, until he catches them
+again. Clothes always float in halfway between two obstacles, so they can be
+reached; going for them is still the risky part. Total distance, dressed or
+not, sets the zones, the F-grades and the costumes.
 
 Every snack helps: Bean Burrito (steady, floatier gas), Protein Shake (a
 shield that eats one crash), Taco Tuesday (slow-mo), Hot Sauce (skinny
@@ -35,6 +41,8 @@ python3 -m http.server 8080
 
 Then open `http://localhost:8080`.
 
+Check the scoring rules with `node tests/scoring.test.mjs`.
+
 Controls: hold Space / Up / W / tap to fart, Esc or P to pause, Space or
 Enter to start and restart.
 
@@ -42,7 +50,8 @@ Add `?debug` to the URL to expose `window.__kurt` for automated
 playtesting: `autopilot()` returns whether to hold or release,
 `jump(meters)` teleports the run forward, `god()` disables crashes, and
 `give(key)` hands Kurt a power-up (e.g. `give("shake")`), and
-`setDignity(n)` sets his dignity (and so his outfit).
+`setDignity(n)` sets his dignity (and so his outfit). `dressedMeters()` is
+the score, `meters()` the total distance.
 
 ## Deploy
 
