@@ -155,7 +155,7 @@ export function createGame(canvas, stageEl) {
     hitStop = 0;
     slowMo = 0;
     nextMilestone = MILESTONE_EVERY;
-    runBest = storage.getBestDistance();
+    runBest = storage.getBestScore();
     passedBest = false;
     deathInfo = null;
   }
@@ -288,10 +288,12 @@ export function createGame(canvas, stageEl) {
 
   function finalizeRun() {
     const grade = getGradeForMeters(scoring.meters);
-    const prevBest = storage.getBestDistance();
-    const isNewBest = scoring.meters > prevBest && scoring.meters >= 1;
-    const unlocked = COSMETICS.find((c) => c.unlockMeters > prevBest && c.unlockMeters <= scoring.meters) || null;
-    if (isNewBest) storage.setBestDistance(scoring.meters);
+    const prevBest = storage.getBestScore();
+    const isNewBest = Math.floor(scoring.dressedMeters) > prevBest;
+    if (isNewBest) storage.setBestScore(scoring.dressedMeters);
+    const farthest = storage.getFarthest();
+    const unlocked = COSMETICS.find((c) => c.unlockMeters > farthest && c.unlockMeters <= scoring.meters) || null;
+    if (scoring.meters > farthest) storage.setFarthest(scoring.meters);
     if (scoring.bestStreak > storage.getBestStreak()) storage.setBestStreak(scoring.bestStreak);
     if (getGradeIndex(grade.code) > getGradeIndex(storage.getHighestGrade())) {
       storage.setHighestGrade(grade.code);
@@ -307,6 +309,7 @@ export function createGame(canvas, stageEl) {
     const cause = choose(DEATH_CAUSES[deathInfo.cause] || DEATH_CAUSES.ground);
     ui.showGameOver(
       {
+        dressedMeters: scoring.dressedMeters,
         meters: scoring.meters,
         farts: scoring.farts,
         efficiency: getEfficiency(scoring),
@@ -318,7 +321,7 @@ export function createGame(canvas, stageEl) {
       isNewBest,
       { cause, prevBest, unlocked, onTick: (k) => audio.playTick(1 + k * 0.8) }
     );
-    if (isNewBest) {
+    if (isNewBest || unlocked) {
       audio.playHighScore();
       burstConfetti(fx, worldW * 0.5, worldH * 0.35, 90, 1.2);
       buzz([30, 50, 30]);
@@ -424,7 +427,7 @@ export function createGame(canvas, stageEl) {
     }
 
     const prevMeters = scoring.meters;
-    addDistance(scoring, scrollSpeed * dt, WORLD.pxPerMeter);
+    addDistance(scoring, scrollSpeed * dt, WORLD.pxPerMeter, kurt.outfit.undies);
     const dm = scoring.meters - prevMeters;
     loseDignity(scoring, dm * (DIGNITY.drainBase + scoring.meters * DIGNITY.drainGrowth));
     invuln = Math.max(0, invuln - dt);
@@ -432,7 +435,7 @@ export function createGame(canvas, stageEl) {
     updateObstacles(obstacles, dt, scrollSpeed, worldW, worldH, GROUND_H, scoring.meters);
     maybeSpawnPowerup(powerupField, dt, worldW, worldH, GROUND_H, scoring.meters);
     updatePowerups(powerupField, dt, scrollSpeed);
-    maybeSpawnClothes(wardrobe, dt, scoring.dignity, worldW, worldH, GROUND_H);
+    maybeSpawnClothes(wardrobe, dt, scoring.dignity, worldW, worldH, GROUND_H, obstacles.spawnTimer);
     updateWardrobe(wardrobe, dt, scrollSpeed);
     updateParticles(particles, dt);
     updateFx(fx, dt, scrollSpeed, worldW, worldH, speedFrac());
@@ -510,16 +513,13 @@ export function createGame(canvas, stageEl) {
         }
       );
 
-      if (scoring.meters >= nextMilestone) {
-        // grade boundaries get the bigger grade-up toast instead
-        if (getGradeForMeters(nextMilestone).meters !== nextMilestone) {
-          popText(fx, worldW / 2, worldH * 0.2, `${nextMilestone}m`, { color: "#fff", size: 40, life: 1.1, rise: 30 });
-          audio.playMilestone();
-        }
+      if (scoring.dressedMeters >= nextMilestone) {
+        popText(fx, worldW / 2, worldH * 0.2, `${nextMilestone}m`, { color: "#fff", size: 40, life: 1.1, rise: 30 });
+        audio.playMilestone();
         nextMilestone += MILESTONE_EVERY;
       }
 
-      if (!passedBest && runBest >= 25 && scoring.meters > runBest) {
+      if (!passedBest && runBest >= 25 && scoring.dressedMeters > runBest) {
         passedBest = true;
         popText(fx, worldW / 2, worldH * 0.28, "NEW BEST!", { color: "#38d67a", size: 42, life: 1.4, rise: 30 });
         burstConfetti(fx, worldW / 2, worldH * 0.3, 50);
@@ -539,7 +539,7 @@ export function createGame(canvas, stageEl) {
         buzz(30);
       }
 
-      ui.updateHud(scoring.meters, grade.code, scoring.dignity, powerupField.active);
+      ui.updateHud(scoring.dressedMeters, kurt.outfit.undies, grade.code, scoring.dignity, powerupField.active);
     }
 
     if (cause && invuln > 0 && (cause === "ground" || cause === "ceiling")) bounceOffEdge(cause);
@@ -757,21 +757,21 @@ export function createGame(canvas, stageEl) {
   }
 
   function renderCosmetics() {
-    ui.renderCosmeticRow(cosmeticId, storage.getBestDistance(), onSelectCosmetic);
+    ui.renderCosmeticRow(cosmeticId, storage.getFarthest(), onSelectCosmetic);
   }
 
   function refreshStartScreen() {
-    ui.showStart(storage.getBestDistance(), storage.getHighestGrade(), storage.getLifetimeFarts());
+    ui.showStart(storage.getBestScore(), storage.getFarthest(), storage.getHighestGrade(), storage.getLifetimeFarts());
     renderCosmetics();
     ui.setMuteLabel(audio.isMuted());
     ui.setMusicLabel(audio.isMusicMuted());
   }
 
   async function share() {
-    const m = Math.floor(scoring.meters);
+    const m = Math.floor(scoring.dressedMeters);
     const grade = getGradeForMeters(scoring.meters);
     const url = location.href.split(/[?#]/)[0];
-    const text = `I farted my way ${m}m in Fart Flight 💨 and earned ${grade.code}: ${grade.name}. Beat that.`;
+    const text = `I farted my way ${m}m with my undies on in Fart Flight 💨 and earned ${grade.code}: ${grade.name}. Beat that.`;
     try {
       if (navigator.share) {
         await navigator.share({ title: "Fart Flight", text, url });
@@ -825,9 +825,9 @@ export function createGame(canvas, stageEl) {
         gainDignity(scoring, def.dignityBonus || 0);
       },
       meters: () => scoring.meters,
+      dressedMeters: () => scoring.dressedMeters,
       jump(m) {
-        addDistance(scoring, m * WORLD.pxPerMeter - scoring.distancePx, WORLD.pxPerMeter);
-        nextMilestone = Math.ceil((m + 1) / MILESTONE_EVERY) * MILESTONE_EVERY;
+        addDistance(scoring, m * WORLD.pxPerMeter - scoring.distancePx, WORLD.pxPerMeter, false);
         shownGradeIndex = getGradeIndex(getGradeForMeters(m).code);
       },
       autopilot() {

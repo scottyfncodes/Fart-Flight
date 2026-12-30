@@ -157,7 +157,8 @@ export const COSMETICS = [
 ];
 
 export const STORAGE_KEYS = {
-  best: "kurt.bestDistance",
+  best: "kurt.bestDressed", // the score: metres with his undies on
+  farthest: "kurt.bestDistance", // all metres, dressed or not: opens the costumes
   bestStreak: "kurt.bestStreak",
   grade: "kurt.highestGrade",
   farts: "kurt.lifetimeFarts",

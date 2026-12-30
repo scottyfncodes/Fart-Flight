@@ -29,8 +29,11 @@ function set(key, value) {
 }
 
 export const storage = {
-  getBestDistance: () => Number(get(STORAGE_KEYS.best, 0)) || 0,
-  setBestDistance: (m) => set(STORAGE_KEYS.best, Math.floor(m)),
+  getBestScore: () => Number(get(STORAGE_KEYS.best, 0)) || 0,
+  setBestScore: (m) => set(STORAGE_KEYS.best, Math.floor(m)),
+
+  getFarthest: () => Number(get(STORAGE_KEYS.farthest, 0)) || 0,
+  setFarthest: (m) => set(STORAGE_KEYS.farthest, Math.floor(m)),
 
   getBestStreak: () => Number(get(STORAGE_KEYS.bestStreak, 0)) || 0,
   setBestStreak: (s) => set(STORAGE_KEYS.bestStreak, Math.floor(s)),

@@ -2,6 +2,7 @@ export function createScoring() {
   return {
     distancePx: 0,
     meters: 0,
+    dressedMeters: 0, // the score: metres flown with his undies on
     farts: 0,
     thrustSum: 0,
     streak: 0,
@@ -14,6 +15,7 @@ export function createScoring() {
 export function resetScoring(s) {
   s.distancePx = 0;
   s.meters = 0;
+  s.dressedMeters = 0;
   s.farts = 0;
   s.thrustSum = 0;
   s.streak = 0;
@@ -22,8 +24,9 @@ export function resetScoring(s) {
   s.closeCalls = 0;
 }
 
-export function addDistance(s, px, pxPerMeter) {
+export function addDistance(s, px, pxPerMeter, undiesOn) {
   s.distancePx += px;
+  if (undiesOn) s.dressedMeters += px / pxPerMeter;
   s.meters = s.distancePx / pxPerMeter;
 }
 

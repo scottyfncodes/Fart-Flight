@@ -51,6 +51,7 @@ export function initUI(handlers) {
   els.btnMute = document.getElementById("btn-mute");
   els.cosmeticRow = document.getElementById("cosmetic-row");
   els.metaBest = document.getElementById("meta-best");
+  els.metaFarthest = document.getElementById("meta-farthest");
   els.metaGrade = document.getElementById("meta-grade");
   els.metaFarts = document.getElementById("meta-farts");
   els.cosmeticName = document.getElementById("cosmetic-name");
@@ -66,7 +67,9 @@ export function initUI(handlers) {
   els.unlockBanner = document.getElementById("unlock-banner");
   els.statClose = document.getElementById("stat-close");
 
+  els.hudScore = document.getElementById("hud-distance");
   els.hudDistance = document.getElementById("hud-distance-val");
+  els.hudUndies = document.getElementById("hud-undies");
   els.hudGrade = document.getElementById("hud-grade-code");
   els.dignityFill = document.getElementById("dignity-fill");
   els.powerupIndicator = document.getElementById("powerup-indicator");
@@ -81,6 +84,7 @@ export function initUI(handlers) {
   els.overTitle = document.querySelector("#gameover-screen .over-title");
   els.pbBanner = document.getElementById("pb-banner");
   els.statDistance = document.getElementById("stat-distance");
+  els.statFlown = document.getElementById("stat-flown");
   els.statFarts = document.getElementById("stat-farts");
   els.statEfficiency = document.getElementById("stat-efficiency");
   els.statStreak = document.getElementById("stat-streak");
@@ -128,10 +132,10 @@ export function initUI(handlers) {
   });
 }
 
-export function renderCosmeticRow(selectedId, bestMeters, onSelect) {
+export function renderCosmeticRow(selectedId, farthest, onSelect) {
   els.cosmeticRow.innerHTML = "";
   for (const c of COSMETICS) {
-    const unlocked = bestMeters >= c.unlockMeters;
+    const unlocked = farthest >= c.unlockMeters;
     const chip = document.createElement("button");
     chip.type = "button";
     chip.className = "cosmetic-chip" + (c.id === selectedId ? " selected" : "") + (unlocked ? "" : " locked");
@@ -141,7 +145,7 @@ export function renderCosmeticRow(selectedId, bestMeters, onSelect) {
       chip.addEventListener("click", () => onSelect(c.id));
     } else {
       chip.addEventListener("click", () => {
-        els.cosmeticName.textContent = `REACH ${c.unlockMeters}m TO UNLOCK`;
+        els.cosmeticName.textContent = `FLY ${c.unlockMeters}m TO UNLOCK, DRESSED OR NOT`;
       });
     }
     if (c.id === selectedId) els.cosmeticName.textContent = c.name.toUpperCase();
@@ -179,13 +183,14 @@ export function isGameOverVisible() {
   return !els.gameover.classList.contains("hidden");
 }
 
-export function showStart(bestMeters, highestGradeCode, lifetimeFarts) {
+export function showStart(bestScore, farthest, highestGradeCode, lifetimeFarts) {
   els.start.classList.remove("hidden");
   els.gameover.classList.add("hidden");
   els.pause.classList.add("hidden");
   els.hud.classList.add("hidden");
   els.ready.classList.add("hidden");
-  els.metaBest.textContent = Math.floor(bestMeters) + "m";
+  els.metaBest.textContent = Math.floor(bestScore) + "m";
+  els.metaFarthest.textContent = Math.floor(farthest) + "m";
   els.metaGrade.textContent = highestGradeCode;
   els.metaFarts.textContent = lifetimeFarts.toLocaleString();
 }
@@ -202,8 +207,10 @@ export function hideHud() {
   els.hud.classList.add("hidden");
 }
 
-export function updateHud(meters, gradeCode, dignityPct, activePowerup) {
-  els.hudDistance.textContent = Math.floor(meters);
+export function updateHud(dressedMeters, undiesOn, gradeCode, dignityPct, activePowerup) {
+  els.hudDistance.textContent = Math.floor(dressedMeters);
+  els.hudScore.classList.toggle("stopped", !undiesOn);
+  els.hudUndies.textContent = undiesOn ? "UNDIES ON" : "UNDIES OFF";
   els.hudGrade.textContent = gradeCode;
   els.dignityFill.style.width = clampPct(dignityPct) + "%";
   if (dignityPct <= 25) {
@@ -255,15 +262,15 @@ export function showGameOver(stats, isNewBest, { cause, prevBest, unlocked, onTi
   els.deathCause.textContent = cause || "";
   els.pbBanner.classList.add("hidden");
   els.pbBanner.textContent = "NEW PERSONAL BEST";
-  const shortBy = Math.ceil(prevBest - stats.meters);
+  const shortBy = Math.ceil(prevBest - Math.floor(stats.dressedMeters));
   els.pbDiff.classList.toggle("hidden", isNewBest || !(prevBest > 0));
-  els.pbDiff.textContent = shortBy <= 25 ? `SO CLOSE! ${shortBy}m SHORT OF YOUR BEST` : `BEST: ${Math.floor(prevBest)}m`;
+  els.pbDiff.textContent = shortBy <= 10 ? `SO CLOSE! ${shortBy}m SHORT OF YOUR BEST` : `BEST: ${Math.floor(prevBest)}m`;
   els.unlockBanner.classList.toggle("hidden", !unlocked);
   els.unlockBanner.textContent = unlocked ? `UNLOCKED: ${unlocked.name.toUpperCase()}!` : "";
 
   // tick the distance up like a slot machine, then reveal the PB banner
   cancelAnimationFrame(countUpRaf);
-  const target = Math.floor(stats.meters);
+  const target = Math.floor(stats.dressedMeters);
   const dur = Math.min(1100, 350 + target * 1.5);
   const t0 = performance.now();
   let lastShown = -1;
@@ -278,6 +285,7 @@ export function showGameOver(stats, isNewBest, { cause, prevBest, unlocked, onTi
   };
   countUpRaf = requestAnimationFrame(step);
   els.statClose.textContent = stats.closeCalls;
+  els.statFlown.textContent = `${Math.floor(stats.meters)}m FLOWN IN ALL`;
   els.statFarts.textContent = stats.farts;
   els.statEfficiency.textContent = stats.efficiency + "%";
   els.statStreak.textContent = stats.bestStreak;
